@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# IIARE website
 
-## Getting Started
+Next.js 16 site for the International Institute for Academic Research and Exchange. It includes the public pages, membership and volunteer registration (two separate systems), event registration and an admin panel.
 
-First, run the development server:
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then set ADMIN_EMAIL and ADMIN_PASSWORD
+npm run dev                  # http://localhost:3000, admin at /admin
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where things live
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| What | Where |
+|---|---|
+| Fixed text (about, mission, objectives, research areas, membership categories, volunteer teams, emails, domain) | `src/lib/site.ts` |
+| Webinars, conferences, publications, committee, partners | Admin panel → no code needed |
+| Membership / volunteer applications, registrations, messages | Admin panel (with CSV export) |
+| Database + uploaded files | `data/` (SQLite file + `uploads/`). **Back this folder up.** |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploying
 
-## Learn More
+The site needs a Node 22.13+ host with a **persistent disk**, such as a VPS (Hostinger, DigitalOcean), Railway or Render with a disk:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm ci && npm run build && npm start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_SECRET`, `SITE_URL` and optionally `DATA_DIR` in the environment. Serverless hosts such as Vercel will lose the database, so you would have to move it to Postgres first.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Planned later phases
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Online payments, certificates, paper submission, member and volunteer dashboards, email notifications and a newsletter. The current tables (`members`, `volunteers`, `items`, `registrations`) are a starting point for these.
