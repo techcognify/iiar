@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 // shortcut: one admin account from .env. Add per-person accounts in the database when more than a few people manage the site.
 const COOKIE = "iiare_admin";
@@ -69,6 +70,7 @@ export async function endSession() {
 export async function isAdmin() {
   const [exp, sig] = ((await cookies()).get(COOKIE)?.value ?? "").split(".");
   if (!exp || !sig || !/^\d+$/.test(exp)) return false;
+  await connection(); // reading the clock must happen at request time, not during a (prefetch) prerender
   if (Number(exp) * 1000 < Date.now()) return false; // expiry enforced server-side, not just by the browser
   return same(sig, sign(exp));
 }
