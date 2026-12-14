@@ -1,14 +1,20 @@
 import "server-only";
 import { connection } from "next/server";
+import type { Document, Filter, Sort } from "mongodb";
 import { db, type Row } from "./db";
 
 /** Read query. connection() makes it run per request instead of once at build time. */
-export async function all<T = Row>(sql: string, ...params: (string | number | null)[]) {
+export async function find<T = Row>(
+  name: string, filter: Filter<Document> = {},
+  { sort = {}, limit = 0, fields }: { sort?: Sort; limit?: number; fields?: string[] } = {},
+) {
   await connection();
-  return db.prepare(sql).all(...params) as T[];
+  const projection = fields ? Object.fromEntries([["_id", 0], ...fields.map((f) => [f, 1])]) : { _id: 0 };
+  return (await db.collection(name).find(filter, { projection, sort, limit }).toArray()) as T[];
 }
-export async function one<T = Row>(sql: string, ...params: (string | number | null)[]) {
-  return (await all<T>(sql, ...params))[0];
+export async function count(name: string, filter: Filter<Document> = {}) {
+  await connection();
+  return db.collection(name).countDocuments(filter);
 }
 
 export type Item = {
@@ -48,10 +54,7 @@ export const PUBLICATION_TYPES = ["Publication", "Research Report", "Conference 
 const nowUtc = () => new Date().toISOString().slice(0, 16); // matches datetime-local "YYYY-MM-DDTHH:mm"
 
 export const listItems = (section: Section) =>
-  all<Item>(
-    `SELECT * FROM items WHERE section = ? ORDER BY ${section === "committee" || section === "partner" ? "id ASC" : "date DESC, id DESC"}`,
-    section,
-  );
+  find<Item>("items", { section }, { sort: section === "committee" || section === "partner" ? { id: 1 } : { date: -1, id: -1 } });
 
 export async function eventsSplit(section: "webinar" | "conference") {
   const items = await listItems(section);
@@ -64,10 +67,10 @@ export async function eventsSplit(section: "webinar" | "conference") {
 
 export const upcomingEvents = async (limit = 3) => {
   await connection(); // before reading the clock, so "now" is request time, not build time
-  return all<Item>(`SELECT * FROM items WHERE section IN ('webinar','conference') AND date >= ? ORDER BY date ASC LIMIT ?`, nowUtc(), limit);
+  return find<Item>("items", { section: { $in: ["webinar", "conference"] }, date: { $gte: nowUtc() } }, { sort: { date: 1 }, limit });
 };
 
-export const getItem = (id: number) => one<Item>(`SELECT * FROM items WHERE id = ?`, id);
+export const getItem = async (id: number) => (await find<Item>("items", { id }, { limit: 1 }))[0];
 
 export function formatDate(d: string | null, withTime = true) {
   if (!d) return "";

@@ -1,11 +1,11 @@
 import { DeleteRow } from "@/components/admin";
 import { requireAdmin } from "@/lib/auth";
-import { all } from "@/lib/content";
+import { find } from "@/lib/content";
 import type { Row } from "@/lib/db";
 
 export default async function Messages() {
   await requireAdmin();
-  const rows = await all<Row>(`SELECT * FROM messages ORDER BY created_at DESC LIMIT 500`);
+  const rows = await find<Row>("messages", {}, { sort: { id: -1 }, limit: 500 });
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">

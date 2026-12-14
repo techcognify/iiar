@@ -1,16 +1,14 @@
 import { updateMember } from "@/app/admin/actions";
 import { DeleteRow, Field, safeUrl, Tabs } from "@/components/admin";
 import { requireAdmin } from "@/lib/auth";
-import { all } from "@/lib/content";
+import { find } from "@/lib/content";
 import type { Row } from "@/lib/db";
 import { MEMBER_STATUSES, memberCategory } from "@/lib/site";
 
 export default async function Members({ searchParams }: PageProps<"/admin/members">) {
   await requireAdmin();
   const status = String((await searchParams).status ?? "pending");
-  const rows = await all<Row>(
-    `SELECT * FROM members WHERE (? = 'all' OR status = ?) ORDER BY created_at DESC LIMIT 1000`, status, status,
-  );
+  const rows = await find<Row>("members", status === "all" ? {} : { status }, { sort: { id: -1 }, limit: 1000 });
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">

@@ -1,8 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { writeFile } from "node:fs/promises";
-import path from "node:path";
-import { DATA_DIR } from "./db";
+import { Binary } from "mongodb";
+import { db } from "./db";
 
 export type FormState = { ok?: boolean; error?: string } | null;
 
@@ -46,13 +45,14 @@ const UPLOAD_TYPES: Record<string, string> = {
 };
 export const UPLOAD_EXT_TYPES = Object.fromEntries(Object.entries(UPLOAD_TYPES).map(([t, e]) => [e, t]));
 
-/** Saves an admin upload under DATA_DIR/uploads and returns its public URL, or null if no file was chosen. */
+/** Saves an admin upload in the `uploads` collection and returns its public URL, or null if no file was chosen. */
 export async function saveUpload(file: FormDataEntryValue | null) {
   if (!(file instanceof File) || file.size === 0) return null;
   const ext = UPLOAD_TYPES[file.type];
   if (!ext) fail("Only JPG, PNG, WebP images or PDF files can be uploaded.");
   if (file.size > 9 * 1024 * 1024) fail("File is too large (maximum 9 MB).");
   const name = randomBytes(12).toString("hex") + ext;
-  await writeFile(path.join(DATA_DIR, "uploads", name), Buffer.from(await file.arrayBuffer()));
+  // shortcut: files live in MongoDB (16 MB per-document cap, counts toward Atlas storage); move to S3/R2 if uploads grow large.
+  await db.collection("uploads").insertOne({ _id: name as never, data: new Binary(Buffer.from(await file.arrayBuffer())) });
   return `/uploads/${name}`;
 }

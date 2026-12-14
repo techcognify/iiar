@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeleteRow } from "@/components/admin";
 import { requireAdmin } from "@/lib/auth";
-import { all, formatDate, getItem } from "@/lib/content";
+import { find, formatDate, getItem } from "@/lib/content";
 import type { Row } from "@/lib/db";
 
 export default async function Registrations({ params }: PageProps<"/admin/registrations/[id]">) {
@@ -10,7 +10,7 @@ export default async function Registrations({ params }: PageProps<"/admin/regist
   const id = Number((await params).id);
   const event = await getItem(id);
   if (!event) notFound();
-  const rows = await all<Row>(`SELECT * FROM registrations WHERE item_id = ? ORDER BY created_at`, id);
+  const rows = await find<Row>("registrations", { item_id: id }, { sort: { id: 1 } });
   return (
     <>
       <Link href={`/admin/content/${event.section}`} className="text-sm text-navy-800 underline">← Back</Link>

@@ -1,5 +1,5 @@
 import { isAdmin } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { find } from "@/lib/content";
 
 const TABLES = ["members", "volunteers", "messages", "registrations"];
 
@@ -14,9 +14,7 @@ export async function GET(req: Request, ctx: RouteContext<"/admin/export/[table]
   const { table } = await ctx.params;
   if (!TABLES.includes(table)) return new Response("Not found", { status: 404 });
   const event = new URL(req.url).searchParams.get("event");
-  const rows = (table === "registrations" && event
-    ? db.prepare(`SELECT * FROM registrations WHERE item_id = ? ORDER BY created_at`).all(Number(event))
-    : db.prepare(`SELECT * FROM ${table} ORDER BY created_at`).all()) as Record<string, unknown>[];
+  const rows = await find<Record<string, unknown>>(table, table === "registrations" && event ? { item_id: Number(event) } : {}, { sort: { id: 1 } });
   const cols = rows[0] ? Object.keys(rows[0]) : [];
   const csv = [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\r\n");
   return new Response("﻿" + csv, { // BOM so Excel reads Urdu/Arabic names correctly

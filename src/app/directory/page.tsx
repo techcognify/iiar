@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Empty, PageHero } from "@/components/ui";
-import { all } from "@/lib/content";
+import { find } from "@/lib/content";
 import { MEMBER_CATEGORIES, memberCategory } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Researcher Directory", description: "Directory of IIARE members: researchers, students and academics from around the world." };
@@ -12,16 +12,13 @@ export default async function Directory({ searchParams }: PageProps<"/directory"
   const sp = await searchParams;
   const q = String(sp.q ?? "").trim().slice(0, 100);
   const cat = String(sp.category ?? "");
-  const like = `%${q}%`;
+  const like = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" }; // escaped: user text is matched literally
   // only approved members who opted in; never show email or phone publicly
-  const members = await all<M>(
-    `SELECT id,name,category,institution,country,designation,research_areas,profile_url FROM members
-     WHERE status='approved' AND in_directory=1
-       AND (? = '' OR name LIKE ? OR institution LIKE ? OR country LIKE ? OR research_areas LIKE ?)
-       AND (? = '' OR category = ?)
-     ORDER BY name LIMIT 300`,
-    q, like, like, like, like, cat, cat,
-  );
+  const members = await find<M>("members", {
+    status: "approved", in_directory: 1,
+    ...(q && { $or: ["name", "institution", "country", "research_areas"].map((f) => ({ [f]: like })) }),
+    ...(cat && { category: cat }),
+  }, { sort: { name: 1 }, limit: 300, fields: ["id", "name", "category", "institution", "country", "designation", "research_areas", "profile_url"] });
   return (
     <>
       <PageHero eyebrow="Researcher Directory" title="Researcher Directory">

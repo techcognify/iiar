@@ -1,7 +1,7 @@
 import { updateVolunteer } from "@/app/admin/actions";
 import { DeleteRow, Field, Tabs } from "@/components/admin";
 import { requireAdmin } from "@/lib/auth";
-import { all } from "@/lib/content";
+import { find } from "@/lib/content";
 import type { Row } from "@/lib/db";
 import { VOLUNTEER_STATUSES, VOLUNTEER_TEAMS, volunteerTeam } from "@/lib/site";
 
@@ -10,9 +10,8 @@ export default async function Volunteers({ searchParams }: PageProps<"/admin/vol
   const sp = await searchParams;
   const status = String(sp.status ?? "pending");
   const team = String(sp.team ?? "");
-  const rows = await all<Row>(
-    `SELECT * FROM volunteers WHERE (? = 'all' OR status = ?) AND (? = '' OR department = ?) ORDER BY created_at DESC LIMIT 1000`,
-    status, status, team, team,
+  const rows = await find<Row>(
+    "volunteers", { ...(status !== "all" && { status }), ...(team && { department: team }) }, { sort: { id: -1 }, limit: 1000 },
   );
   return (
     <>

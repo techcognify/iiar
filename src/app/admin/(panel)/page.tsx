@@ -1,16 +1,15 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { all } from "@/lib/content";
+import { count } from "@/lib/content";
 
 export default async function Dashboard() {
   await requireAdmin();
-  const [c] = await all<Record<string, number>>(`SELECT
-    (SELECT COUNT(*) FROM members WHERE status='pending') AS pending_members,
-    (SELECT COUNT(*) FROM members WHERE status='approved') AS approved_members,
-    (SELECT COUNT(*) FROM volunteers WHERE status='pending') AS pending_volunteers,
-    (SELECT COUNT(*) FROM volunteers WHERE status='selected') AS selected_volunteers,
-    (SELECT COUNT(*) FROM messages) AS messages,
-    (SELECT COUNT(*) FROM registrations) AS registrations`);
+  const [pending_members, approved_members, pending_volunteers, selected_volunteers, messages, registrations] = await Promise.all([
+    count("members", { status: "pending" }), count("members", { status: "approved" }),
+    count("volunteers", { status: "pending" }), count("volunteers", { status: "selected" }),
+    count("messages"), count("registrations"),
+  ]);
+  const c = { pending_members, approved_members, pending_volunteers, selected_volunteers, messages, registrations };
   const cards = [
     { label: "Pending membership applications", n: c.pending_members, href: "/admin/members?status=pending" },
     { label: "Approved members", n: c.approved_members, href: "/admin/members?status=approved" },

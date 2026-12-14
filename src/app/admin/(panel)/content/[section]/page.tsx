@@ -5,7 +5,8 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { Checkbox, Input, Select, Textarea } from "@/components/fields";
 import { Form } from "@/components/Form";
 import { requireAdmin } from "@/lib/auth";
-import { all, formatDate, getItem, isSection, listItems, PUBLICATION_TYPES, SECTIONS, type Item } from "@/lib/content";
+import { db } from "@/lib/db";
+import { formatDate, getItem, isSection, listItems, PUBLICATION_TYPES, SECTIONS, type Item } from "@/lib/content";
 
 export default async function ContentAdmin({ params, searchParams }: PageProps<"/admin/content/[section]">) {
   await requireAdmin();
@@ -18,7 +19,7 @@ export default async function ContentAdmin({ params, searchParams }: PageProps<"
   const items = await listItems(section);
   const isEvent = section === "webinar" || section === "conference";
   const counts = isEvent
-    ? Object.fromEntries((await all<{ item_id: number; n: number }>(`SELECT item_id, COUNT(*) n FROM registrations GROUP BY item_id`)).map((r) => [r.item_id, r.n]))
+    ? Object.fromEntries((await db.collection("registrations").aggregate([{ $group: { _id: "$item_id", n: { $sum: 1 } } }]).toArray()).map((r) => [r._id, r.n]))
     : {};
   const e = editing?.section === section ? editing : undefined;
 

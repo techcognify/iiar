@@ -17,7 +17,7 @@ npm run dev                  # http://localhost:3000, admin at /admin
 | Fixed text (about, mission, objectives, research areas, membership categories, volunteer teams, emails, domain) | `src/lib/site.ts` |
 | Webinars, conferences, publications, committee, partners | Admin panel → no code needed |
 | Membership / volunteer applications, registrations, messages | Admin panel (with CSV export) |
-| Database + uploaded files | `data/` (SQLite file + `uploads/`). **Back this folder up.** |
+| Database + uploaded files | MongoDB Atlas (`MONGODB_URI`); uploads are stored in the `uploads` collection. Turn on Atlas backups. |
 
 ## Deploying
 
@@ -27,7 +27,7 @@ The site needs a Node 22.13+ host with a **persistent disk**, such as a VPS (Hos
 npm ci && npm run build && npm start
 ```
 
-Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_SECRET`, `SITE_URL` and optionally `DATA_DIR` in the environment. Serverless hosts such as Vercel will lose the database, so you would have to move it to Postgres first.
+Set `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_SECRET` and `SITE_URL` in the environment. No disk is needed, so serverless hosts such as Vercel work; add the host's IPs (or 0.0.0.0/0) to Atlas Network Access.
 
 ## Planned later phases
 
